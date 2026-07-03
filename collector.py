@@ -76,6 +76,22 @@ def _wait_for_pod(ser: str, timeout: int = 600, interval: int = 5) -> tuple[str 
         time.sleep(interval)
 
 
+def _normalize_gpu_name(gpu_name: str) -> str:
+    """Normalize a GPU_NAME for matching against K8s node inventory labels.
+
+    gcube's GPU_NAME is human-readable (e.g. "RTX 5090"), while a node's GPU
+    label value is lowercase with no spaces (e.g. "rtx5090") - this puts
+    GPU_NAME into that same form for the inventory lookup in process_gpu.
+
+    Args:
+        gpu_name: GPU_NAME as returned by gcube_cli.list_gpus().
+
+    Returns:
+        gpu_name lowercased with all spaces removed.
+    """
+    return gpu_name.lower().replace(" ", "")
+
+
 def process_gpu(
     row: dict,
     node_inventory: dict,
@@ -134,7 +150,9 @@ def process_gpu(
     tier = row["TIER"]
 
     matching_nodes = {
-        name: info for name, info in node_inventory.items() if info.get("gpu") == gpu_name
+        name: info
+        for name, info in node_inventory.items()
+        if info.get("gpu") == _normalize_gpu_name(gpu_name)
     }
     if not matching_nodes:
         logger.info("gpu=%s에 매칭되는 노드가 없어 워크로드 배포를 스킵합니다", gpu_name)

@@ -1,8 +1,8 @@
 docker build -t ghcr.io/seeoonghoo/ho-gcube-schedule:latest .
 docker push ghcr.io/seeoonghoo/ho-gcube-schedule:latest
 
-docker build -t docker.io/dpswpfzlzl/gcube-verifier:latest .
-docker push docker.io/dpswpfzlzl/gcube-verifier:latest
+#docker build -t docker.io/dpswpfzlzl/gcube-verifier:latest .
+#docker push docker.io/dpswpfzlzl/gcube-verifier:latest
 
 kubectl apply -f ./k8s/namespace.yaml
 kubectl apply -f ./k8s/serviceaccount.yaml
