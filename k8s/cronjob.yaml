@@ -1,0 +1,44 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: gcube-verifier
+  namespace: ho
+spec:
+  schedule: "0 0 * * *"
+  timeZone: "Asia/Seoul"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 5
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          serviceAccountName: gcube-verifier
+          restartPolicy: Never
+          containers:
+            - name: collector
+              image: docker.io/dpswpfzlzl/gcube-verifier:latest
+              command: ["python", "collector.py"]
+              env:
+                - name: GCUBE_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: gcube-credentials
+                      key: GCUBE_TOKEN
+                - name: DB_PATH
+                  value: /data/gcube.db
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: gcube-data

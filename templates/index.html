@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <h1>GPU 스케줄링 가격 정책 검증</h1>
+    <p>gcube 플랫폼이 등록된 price tier에 맞는 K8s 노드로 워크로드를 스케줄링하는지 매일 00시(KST) 기준으로 자동 검증한 결과입니다.</p>
+  </div>
+
+  <div class="date-toolbar">
+    <form method="get" class="date-form">
+      <label for="date-input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        날짜
+      </label>
+      <input type="date" id="date-input" name="date" value="{{ selected_date }}" onchange="this.form.submit()">
+      <button type="submit">조회</button>
+    </form>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-icon total">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="9" width="20" height="6" rx="1.5"></rect>
+          <line x1="6" y1="6" x2="6" y2="9"></line>
+          <line x1="6" y1="15" x2="6" y2="18"></line>
+          <circle cx="17" cy="12" r="1"></circle>
+        </svg>
+      </div>
+      <div class="stat-body">
+        <span>검증된 노드</span>
+        <strong>{{ checks | length }}<small>건</small></strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon ok">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+      <div class="stat-body">
+        <span>적합</span>
+        <strong>{{ checks | selectattr("is_valid", "equalto", 1) | list | length }}<small>건</small></strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon bad">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <div class="stat-body">
+        <span>부적합</span>
+        <strong>{{ checks | selectattr("is_valid", "equalto", 0) | list | length }}<small>건</small></strong>
+      </div>
+    </div>
+
+    <div class="stat-card" data-tooltip="해당 GPU의 가용 노드가 없어 검증을 하지 못했습니다.">
+      <div class="stat-icon unknown">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 1 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <div class="stat-body">
+        <span>미검증</span>
+        <strong>{{ checks | selectattr("is_valid", "none") | list | length }}<small>건</small></strong>
+      </div>
+    </div>
+  </div>
+
+  <section class="run-section">
+    <div class="run-header">
+      <h2>최근 {{ trend | length }}일 부적합 추이</h2>
+      <div class="trend-nav">
+        <a class="trend-nav-btn" href="/?date={{ selected_date }}&trend_end={{ trend_prev }}" aria-label="이전 날짜">◀</a>
+        {% if trend_next_disabled %}
+        <span class="trend-nav-btn disabled" aria-hidden="true">▶</span>
+        {% else %}
+        <a class="trend-nav-btn" href="/?date={{ selected_date }}&trend_end={{ trend_next }}" aria-label="다음 날짜">▶</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="trend-body">
+      {% if trend_points %}
+      <div class="trend-axis-y">
+        {% for t in trend_ticks %}
+        <span class="trend-axis-y-label" style="top: {{ t.y_pct }}%;">{{ t.value }}</span>
+        {% endfor %}
+      </div>
+      <div class="trend-plot">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="trend-chart">
+          <polyline class="trend-line" points="{% for p in trend_points %}{{ p.x_pct }},{{ p.y_pct }}{{ ' ' if not loop.last }}{% endfor %}"></polyline>
+        </svg>
+        <div class="trend-overlay">
+          {% for p in trend_points %}
+          <span class="trend-dot" style="left: {{ p.x_pct }}%; top: {{ p.y_pct }}%;" data-tooltip="{{ p.date }}: 부적합 {{ p.invalid }}건"></span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="trend-axis-x">
+        {% for p in trend_points %}
+        <span class="trend-axis-label" style="left: {{ p.x_pct }}%;">{{ p.date[5:] }}</span>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="trend-empty">추이를 계산할 데이터가 아직 없습니다.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="run-section">
+    <div class="run-header">
+      <h2>{{ selected_date }}</h2>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Tier</th>
+          <th>노드이름</th>
+          <th>GPU</th>
+          <th>설정 가격</th>
+          <th>Pod Affinity 적합 여부</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in checks %}
+        <tr>
+          <td class="tier-cell"><span class="tier-pill {{ row.tier }}">{{ row.tier }}</span></td>
+          <td class="mono">{{ row.node_name or "-" }}</td>
+          <td class="mono">{{ row.gpu }}</td>
+          <td class="mono">{{ row.price or "-" }}</td>
+          <td>
+            {% if row.is_valid == 1 %}
+            <span class="status-pill ok"><span class="dot"></span>적합</span>
+            {% elif row.is_valid == 0 %}
+            <span class="status-pill bad"><span class="dot"></span>부적합</span>
+            {% else %}
+            <span class="status-pill unknown"><span class="dot"></span>미검증</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr class="empty-row"><td colspan="5">데이터 없음 — 이 날짜에 기록된 검증 결과가 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

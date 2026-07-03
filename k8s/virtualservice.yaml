@@ -1,0 +1,16 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: gcube-dashboard
+  namespace: ho
+spec:
+  hosts:
+    - "gcube.ho.com"
+  gateways:
+    - gcube-dashboard
+  http:
+    - route:
+        - destination:
+            host: gcube-dashboard
+            port:
+              number: 80

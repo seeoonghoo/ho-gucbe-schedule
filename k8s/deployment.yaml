@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gcube-dashboard
+  namespace: ho
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gcube-dashboard
+  template:
+    metadata:
+      labels:
+        app: gcube-dashboard
+    spec:
+      containers:
+        - name: webapp
+          image: docker.io/dpswpfzlzl/gcube-verifier:latest
+          command: ["python", "-m", "uvicorn", "webapp:app", "--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_PATH
+              value: /data/gcube.db
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: gcube-data

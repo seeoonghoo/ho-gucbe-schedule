@@ -1,0 +1,16 @@
+description: "O+O" 
+cuda: "12080"
+sharedMemory: 1
+
+containers:
+  - containerImage: "traefik/whoami:latest"
+    repo: docker.io
+    port: 80
+    maxConnection: 20
+    containerCommand: ""
+    isCredential: false
+    containerEnvs: []
+    userStorages: []
+
+gpuSpecs:
+  - gpuCode: "023" 
